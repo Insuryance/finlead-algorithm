@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breaker · FinLead AI</title>
+<style>
+:root {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #172a28;
+  background: #f4f6f3;
+  font-synthesis: none;
+  --muted: #535f5b;
+  --line: #dce3dc;
+  --green: #143a31;
+  --purple: #5f4298;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, .viewport:focus-visible { outline: 3px solid #348770; outline-offset: 2px; }
+.top { height: 64px; background: #102c25; color: #fff; display: flex; align-items: center; padding: 0 clamp(18px, 4vw, 64px); gap: 22px; }
+.brand { display: flex; align-items: center; gap: 5px; color: inherit; text-decoration: none; font-size: 18px; font-weight: 650; letter-spacing: -.5px; }
+.brand strong { color: #b6d8c7; font-weight: 650; }
+.mark { display: flex; align-items: flex-end; gap: 3px; margin-right: 7px; transform: skewX(-13deg); }
+.mark i { background: #c7e5d2; display: block; width: 4px; height: 10px; border-radius: 1px; }
+.mark i:nth-child(2) { height: 15px; }
+.mark i:nth-child(3) { height: 20px; }
+.product { border-left: 1px solid #537267; padding-left: 22px; font-size: 13px; color: #d4e2db; }
+.env { margin-left: auto; color: #d4e2db; font-size: 12px; }
+.env i, .legend i, .model-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #5d9580; margin-right: 5px; }
+.env i { background: #a4c9b1; }
+main { max-width: 1700px; margin: auto; padding: 26px clamp(18px,4vw,64px) 14px; }
+.intro, .section-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
+.breadcrumb, .subtitle, .description, .footnote { color: var(--muted); }
+.breadcrumb { font-size: 12px; margin: 0 0 12px; }
+.breadcrumb span { color: #728279; margin: 0 7px; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(34px,4vw,56px); line-height: 1.04; letter-spacing: -.045em; margin-bottom: 10px; }
+.subtitle { margin: 0; font-size: 14px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.button { min-height: 36px; padding: 7px 13px; border: 1px solid #cdd8ce; border-radius: 6px; background: white; color: #203731; font-size: 13px; font-weight: 600; }
+.button:hover, .zoom button:hover, .toggle button:hover { background: #e8f0e9; }
+.button.primary { background: var(--green); border-color: var(--green); color: #fff; }
+.button.primary:hover { background: #255145; }
+.primary span { margin-left: 9px; }
+.metrics { display: grid; grid-template-columns: repeat(4,1fr); border: 1px solid var(--line); border-radius: 8px; background: #fff; margin: 23px 0 9px; }
+.metrics div { display: grid; gap: 4px; padding: 13px 19px; border-right: 1px solid var(--line); }
+.metrics div:last-child { border: 0; }
+.metrics strong { font-size: 27px; font-weight: 620; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.metrics span { color: var(--muted); font-size: 12px; }
+.purple { color: var(--purple); }
+.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.tabs button { font-weight: 600; color: var(--muted); border: 0; border-bottom: 2px solid transparent; background: none; padding: 12px 0; font-size: 13px; }
+.tabs button[aria-current] { color: var(--green); border-bottom-color: #3d7964; }
+.workspace { display: grid; grid-template-columns: minmax(0,1fr) minmax(235px, 24%); gap: 12px; }
+.map, .inspector, .view { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
+.toolbar, .map-footer { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; gap: 9px; flex-wrap: wrap; }
+.toolbar { border-bottom: 1px solid var(--line); }
+.toggle { background: #edf1ec; border-radius: 6px; padding: 3px; display: flex; }
+.toggle button { padding: 5px 10px; border: 0; background: transparent; border-radius: 4px; font-size: 12px; color: #43544d; white-space: nowrap; }
+.toggle button[aria-pressed="true"] { background: white; box-shadow: 0 1px 3px #18372a23; color: var(--green); }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+input, select { min-height: 30px; border: 1px solid #d6dfd6; background: #fff; border-radius: 5px; color: #253a33; padding: 4px 7px; font-size: 12px; }
+input[type="search"] { width: 145px; }
+.viewport { position: relative; overflow: hidden; height: clamp(405px, 53vh, 690px); touch-action: none; cursor: grab; background: radial-gradient(#c3d0c6 1px, transparent 1px) 0 0 / 17px 17px, #f0f4ee; }
+.viewport:active { cursor: grabbing; }
+.scene { position: absolute; width: max-content; display: flex; gap: 14px; transform-origin: 0 0; user-select: none; align-items: start; }
+.lane, .instance-section { padding: 9px; background: #e5ece4; border: 1px solid #ccd9cf; border-radius: 8px; }
+.lane { width: 158px; }
+.lane header, .instance-section header { display: flex; align-items: center; gap: 6px; min-height: 26px; margin-bottom: 7px; }
+.lane header small, .instance-section header small { color: #486357; font: 11px ui-monospace, monospace; }
+.lane h3, .instance-section h3 { margin: 0; font-size: 13px; white-space: nowrap; }
+.lane-count { margin-left: auto; color: #485e54; font-size: 10px; white-space: nowrap; }
+.task { width: 100%; min-height: 47px; position: relative; display: flex; align-items: center; gap: 7px; text-align: left; padding: 6px 7px; background: #fff; color: #1a312b; border: 1px solid #cbd8ce; border-radius: 5px; font-size: 11px; font-weight: 640; }
+.lane .task + .task { margin-top: 6px; }
+.task small, .code, .column-id { font: 10px ui-monospace, monospace; color: #50635b; }
+.task i { flex: none; margin: 0; }
+.task:hover, .task[aria-pressed="true"] { border-color: #35705a; box-shadow: inset 0 0 0 1px #35705a; }
+.task[aria-pressed="true"] { background: #f0faf3; }
+.llm-task { background: #f4effa; color: #503579; border-color: #d9caed; }
+.model-dot, .legend .model-dot { background: #8a63ba; }
+.instance-grid { display: grid; grid-template-columns: repeat(var(--columns), 62px); gap: 4px; }
+.instance-section { min-width: 122px; }
+.column-id { text-align: center; padding: 4px; }
+.micro { padding: 4px; min-height: 30px; gap: 3px; font-size: 9px; }
+.micro[data-status="Held"] { border-color: #b85a37; background: #ffebe0; }
+.micro[data-status="Review"] { border-color: #b58a36; background: #fff2d8; }
+.micro[data-status="Blocked"] { opacity: .55; }
+.empty { position: absolute; inset: 44% auto auto 50%; transform: translateX(-50%); }
+.legend, .zoom { display: flex; align-items: center; gap: 11px; font-size: 11px; color: var(--muted); }
+.zoom { gap: 4px; }
+.zoom button { border: 1px solid var(--line); border-radius: 5px; background: white; min-width: 29px; padding: 3px 5px; color: #253d34; }
+.zoom output { min-width: 38px; text-align: center; }
+.aside-title { padding: 14px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 650; }
+.aside-content { padding: 16px; }
+h2 { font-size: 22px; letter-spacing: -.025em; margin-bottom: 8px; }
+h3 { font-size: 15px; margin-bottom: 8px; }
+.description { font-size: 13px; line-height: 1.5; }
+.code { display: inline-block; padding: 4px 6px; background: #edf2ec; border-radius: 4px; margin-bottom: 9px; }
+.pill { display: inline-flex; background: #e9f1e9; color: #315747; border-radius: 4px; padding: 4px 6px; font-size: 11px; }
+.pill.llm { background: #efe7f9; color: #5f4298; }
+dl { border-top: 1px solid var(--line); margin: 15px 0; padding-top: 5px; }
+dt { color: var(--muted); font-size: 11px; margin-top: 10px; }
+dd { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.view { padding: 21px; overflow: auto; }
+table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; margin-bottom: 18px; }
+th, td { border-bottom: 1px solid var(--line); padding: 10px 11px; }
+th { background: #edf2ec; }
+.run-metrics { grid-template-columns: repeat(3,1fr); margin: 14px 0; }
+.text-button { border: 0; background: none; color: #265c4a; text-decoration: underline; padding: 0; }
+.upload label { display: grid; gap: 5px; font-size: 13px; }
+.footnote { margin: 12px 0 0; font-size: 11px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 850px) {
+  .workspace { grid-template-columns: minmax(0,1fr); }
+  .viewport { height: 470px; }
+}
+@media (max-width: 540px) {
+  main { padding-top: 18px; }
+  .top { gap: 12px; }
+  .product { padding-left: 12px; }
+  .intro { align-items: start; flex-direction: column; }
+  .metrics { grid-template-columns: repeat(2,1fr); }
+  .metrics div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  .metrics div:nth-child(2) { border-right: 0; }
+  .run-metrics { grid-template-columns: repeat(3,1fr); }
+  .tabs { gap: 14px; }
+  .legend { flex-wrap: wrap; }
+}
+</style>
+
+</head>
+<body>
+<header class="top"><a class="brand" href="#"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>FinLead <strong>AI</strong></a><span class="product">Breaker</span><span class="env"><i></i> Local simulation</span></header>
+<main>
+  <section class="intro">
+    <div><p class="breadcrumb">Workflow library <span>/</span> Distribution operations</p><h1>Agent onboarding</h1><p class="subtitle">Individual life insurance agents · India</p></div>
+    <div class="actions"><button id="export" class="button">Export plan</button><button id="run" class="button primary">Run simulation <span aria-hidden="true">→</span></button></div>
+  </section>
+  <section class="metrics" aria-label="Plan totals">
+    <div><strong>5</strong><span>Business phases</span></div>
+    <div><strong id="definition-count">25</strong><span>Task definitions</span></div>
+    <div><strong id="instance-count">1,000</strong><span>Task instances · 40 applicants</span></div>
+    <div><strong class="purple" id="model-count">80</strong><span>Model-routed instances</span></div>
+  </section>
+  <nav class="tabs" aria-label="Workspace views"><button data-tab="canvas" aria-current="page">Workflow map</button><button data-tab="models">Model evaluation</button><button data-tab="run">Run results</button></nav>
+  <section id="workspace" class="workspace">
+    <div class="map">
+      <div class="toolbar">
+        <div class="toggle"><button data-mode="definitions" aria-pressed="true">Definitions</button><button data-mode="instances" aria-pressed="false">1,000 instances</button></div>
+        <div class="filters"><label><span class="sr-only">Route</span><select id="route"><option value="all">All routes</option><option>LLM</option><option>Deterministic</option></select></label><input id="search" type="search" placeholder="Task or applicant ID" aria-label="Find task or applicant"></div>
+      </div>
+      <div id="viewport" class="viewport" tabindex="0" aria-label="Workflow canvas. Drag to pan. Use the zoom controls to change scale.">
+        <div id="scene" class="scene"></div>
+        <button id="empty" class="button empty" hidden>Clear filters</button>
+      </div>
+      <div class="map-footer"><div class="legend"><span><i></i> Rules &amp; integrations</span><span><i class="model-dot"></i> LLM extraction</span></div><div class="zoom"><button id="minus" aria-label="Zoom out">−</button><output id="zoom">100%</output><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div></div>
+    </div>
+    <aside id="inspector" class="inspector" aria-label="Task inspector"></aside>
+  </section>
+  <section id="models" class="view" hidden></section>
+  <section id="results" class="view" hidden></section>
+  <p class="footnote">Synthetic applicant data. Provider calls and external actions are simulated.</p>
+  <div id="announce" class="sr-only" aria-live="polite"></div>
+</main>
+<script type="module">
+const phases = [
+  ['Sourcing', 'Sourcing & lead registration', 5],
+  ['Digital KYC', 'Digital KYC & verification', 8],
+  ['Training', 'Training & regional centres', 4],
+  ['Examination', 'Insurance agency examination', 4],
+  ['Activation', 'Appointment & activation', 4],
+];
+
+const catalog = [
+  ['Register lead', 'Capture name, mobile, city, source and the PAN token.', 'Lead record', c => c.id],
+  ['Check internal duplicates', 'Find active agents and duplicate leads in the internal index.', 'Duplicate screening', () => 'No internal duplicate'],
+  ['Screen fraud and blacklist', 'Check internal termination and authorized blacklist snapshots.', 'Screening flags', c => c.blacklist ? ['Held', 'Blacklist hit'] : 'No screening flags'],
+  ['Check agency attachment', 'Check for an active life agency in the authorized snapshot.', 'Agency lookup', c => c.agency ? ['Held', 'Conflicting active life agency'] : 'No conflicting attachment'],
+  ['Record intake decision', 'Record clearance after the agency and fraud checks.', 'Intake disposition', () => 'Cleared'],
+  ['Prepare application link', 'Generate a candidate-bound invitation intent.', 'Invitation intent', c => 'INV-' + c.id],
+  ['Validate Form I-A', 'Check required application evidence and PAN.', 'Completeness check', c => c.pan ? 'Complete' : ['Held', 'PAN evidence missing']],
+  ['Verify identity and PAN', 'Compare normalized names from identity and PAN adapter receipts.', 'Identity comparison', c => c.identityName === c.panName ? 'Names match' : ['Review', 'Cross-document name mismatch']],
+  ['Extract education evidence', 'Read the qualification and supporting passage from a variable-format OCR transcript.', 'Qualification and source span', c => c.education.includes('Class X') ? 'Class X · source span verified' : ['Review', 'Unsupported education extraction']],
+  ['Check qualification', 'Apply the configured minimum education rule to the verified evidence.', 'Qualification decision', () => 'Meets demo education policy'],
+  ['Verify bank details', 'Record the masked payout-account verification receipt.', 'Bank verification', () => 'Penny-drop receipt matched · demo'],
+  ['Verify photo and signature', 'Check liveness and signature-capture receipts.', 'Capture status', () => 'Capture receipts accepted · demo'],
+  ['Record KYC disposition', 'Confirm the application cleared all KYC gates.', 'KYC disposition', () => 'Approved'],
+  ['Provision LMS enrolment', 'Assign a regional centre after KYC clearance.', 'Enrolment receipt', c => c.centre],
+  ['Reconcile training hours', 'Combine LMS and regional centre attendance.', 'Attendance total', c => c.online + c.offline + ' hours'],
+  ['Check reminder eligibility', 'Prepare a reminder intent if hours are incomplete and progress has stalled.', 'Reminder decision', c => c.online + c.offline < 25 ? 'Reminder intent prepared' : 'No reminder required'],
+  ['Prepare training certificate', 'Validate completion against the configured 25-hour fixture policy.', 'Training certificate', c => c.online + c.offline >= 25 ? 'TR-' + c.id : ['Held', 'Training incomplete']],
+  ['Reserve exam slot', 'Prepare a fee receipt and slot reservation after training clearance.', 'Booking receipt', c => 'EX-' + c.id],
+  ['Prepare hall ticket', 'Retrieve the hall ticket and prepare app delivery.', 'Hall-ticket intent', c => 'HT-' + c.id],
+  ['Extract exam reference', 'Find the certificate reference and supporting passage in the exam evidence.', 'Certificate reference and source span', c => 'CERT-' + c.id],
+  ['Validate exam result', 'Match application and exam references before evaluating the Life result.', 'Exam disposition', c => c.passed ? 'Pass · matching Life result' : ['Held', 'Failed exam · rebooking intent recorded']],
+  ['Review appointment', 'Recheck appointment evidence and record the designated official’s simulated decision.', 'Appointment decision', () => 'Approved · simulated designated official'],
+  ['Prepare appointment documents', 'Prepare the appointment letter, code of conduct and ID card. Check the signing receipt.', 'Signing and ID status', () => 'Signing and ID receipts accepted · demo'],
+  ['Synchronize agency code', 'Record the agency code, PAS synchronization and Agency Portal acknowledgment.', 'Code and acknowledgment', c => 'FL-' + c.id + ' · simulated acknowledgment'],
+  ['Provision day-one access', 'Gate sales, lead and commission access on appointment evidence.', 'Activation status', () => 'Active · simulated'],
+];
+
+const definitions = catalog.map(([name, description, output, run], index) => {
+  const sequence = index + 1;
+  const phase = sequence <= 5 ? 0 : sequence <= 13 ? 1 : sequence <= 17 ? 2 : sequence <= 21 ? 3 : 4;
+  return { id: 'T' + String(sequence).padStart(2, '0'), name, description, output, run, phase,
+    route: [9, 20].includes(sequence) ? 'LLM' : 'Deterministic' };
+});
+
+const applicants = Array.from({ length: 40 }, (_, i) => {
+  const id = 'A' + String(i + 1).padStart(3, '0');
+  return { id, pan: i !== 34, agency: i === 35, blacklist: i === 36, passed: i !== 37,
+    identityName: 'Applicant ' + id, panName: i === 38 ? 'Different legal name' : 'Applicant ' + id,
+    education: i === 39 ? 'Illegible document' : 'Qualification: Class X', online: 16, offline: 9,
+    centre: 'RC-' + String((i * 7) % 108 + 1).padStart(3, '0') };
+});
+
+function compile(records = applicants) {
+  if (new Set(records.map(record => record.id)).size !== records.length) throw new Error('Applicant IDs must be unique');
+  return records.flatMap(record => definitions.map((task, index) => ({
+    id: task.id + ' / ' + record.id, task: task.id, applicant: record.id,
+    phase: task.phase, route: task.route, dependsOn: index ? definitions[index - 1].id + ' / ' + record.id : null,
+  })));
+}
+
+function simulate(records = applicants) {
+  const plan = compile(records);
+  const evidence = new Map(records.map(record => [record.id, record]));
+  const results = new Map();
+  for (const instance of plan) {
+    const prior = results.get(instance.dependsOn);
+    const source = evidence.get(instance.applicant);
+    const definition = definitions.find(task => task.id === instance.task);
+    let result;
+    if (prior && prior.status !== 'Complete') {
+      result = { status: 'Blocked', value: 'Waiting on ' + (prior.blocker ?? prior.id), blocker: prior.blocker ?? prior.id };
+    } else {
+      const outcome = definition.run(source);
+      result = Array.isArray(outcome) ? { status: outcome[0], value: outcome[1] } : { status: 'Complete', value: outcome };
+    }
+    results.set(instance.id, { ...instance, ...result, evidence: source.id + ' · synthetic fixture' });
+  }
+  return results;
+}
+
+function score(examples, predictions) {
+  if (!Array.isArray(examples) || !examples.length || !examples.every(example => typeof example === 'string') ||
+      !Array.isArray(predictions) || predictions.length !== examples.length ||
+      !predictions.every(value => value === null || typeof value === 'string')) {
+    throw new Error('Supply equal-length arrays of expected strings and predicted strings or null.');
+  }
+  const correct = examples.filter((expected, index) => expected === predictions[index]).length;
+  return { correct, total: examples.length, accuracy: correct / examples.length, abstentions: predictions.filter(value => value === null).length };
+}
+
+const exampleComparisons = {
+  T09: { selected: 'Claude Opus', expected: ['Class X', 'Class XII', 'Class X', 'Class XII'], predictions: [
+    { name: 'Claude Opus', outputs: ['Class X', 'Class XII', 'Class X', 'Class XII'] },
+    { name: 'Gemini', outputs: ['Class X', null, 'Class X', 'Class XII'] },
+  ] },
+  T20: { selected: 'Gemini', expected: ['LIFE-12', 'LIFE-29', 'LIFE-31', 'LIFE-42'], predictions: [
+    { name: 'Claude Opus', outputs: ['LIFE-12', 'LIFE-29', 'LIFE-31', 'LIFE-24'] },
+    { name: 'Gemini', outputs: ['LIFE-12', 'LIFE-29', 'LIFE-31', 'LIFE-42'] },
+  ] },
+};
+
+
+const $ = selector => document.querySelector(selector);
+const plan = compile();
+const byId = new Map(definitions.map(task => [task.id, task]));
+const instances = new Map(plan.map(instance => [instance.id, instance]));
+const viewport = $('#viewport');
+const scene = $('#scene');
+const inspector = $('#inspector');
+const number = new Intl.NumberFormat('en-IN');
+const state = { mode: 'definitions', selected: 'T01', model: 'T09', x: 0, y: 0, scale: 1, results: null };
+const imported = new Map();
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text ?? '';
+  if (className) node.className = className;
+  return node;
+}
+
+function append(parent, ...children) {
+  parent.append(...children);
+  return parent;
+}
+
+function addDetail(parent, label, value) {
+  append(parent, element('dt', label), element('dd', value));
+}
+
+function view(name) {
+  $('#workspace').hidden = name !== 'canvas';
+  $('#models').hidden = name !== 'models';
+  $('#results').hidden = name !== 'run';
+  document.querySelectorAll('[data-tab]').forEach(button => {
+    if (button.dataset.tab === name) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  if (name === 'canvas') fit();
+  if (name === 'models') showModels();
+  if (name === 'run') showResults();
+}
+
+function renderInspector() {
+  const instance = instances.get(state.selected);
+  const task = byId.get(instance?.task ?? state.selected);
+  const result = state.results?.get(state.selected);
+  inspector.replaceChildren(element('div', 'Task inspector', 'aside-title'));
+  const section = element('div', '', 'aside-content');
+  append(section, element('span', instance?.id ?? task.id, 'code'), element('h2', task.name),
+    element('p', task.description, 'description'),
+    element('span', task.route === 'LLM' ? 'LLM extraction' : 'Deterministic', task.route === 'LLM' ? 'pill llm' : 'pill'));
+  const details = element('dl');
+  addDetail(details, 'Phase', phases[task.phase][1]);
+  addDetail(details, 'Output', task.output);
+  if (instance) {
+    addDetail(details, 'Depends on', instance.dependsOn ?? 'Entry task');
+    addDetail(details, 'Status', result?.status ?? 'Planned');
+    if (result) {
+      addDetail(details, 'Result', result.value);
+      addDetail(details, 'Evidence', result.evidence);
+    }
+  } else {
+    addDetail(details, 'Expansion', '40 instances · one per applicant');
+  }
+  append(section, details);
+  if (task.route === 'LLM') {
+    append(section, element('h3', 'Why a model'), element('p',
+      'The wording and layout vary. The model extracts a field and a source span. A verifier checks the evidence before downstream use.', 'description'));
+    const button = element('button', 'Compare model results →', 'button');
+    button.onclick = () => { state.model = task.id; view('models'); };
+    append(section, button);
+  } else if (!instance) {
+    const button = element('button', 'Explore applicant instances →', 'button');
+    button.onclick = () => {
+      $('#search').value = task.id;
+      setMode('instances');
+    };
+    append(section, button);
+  }
+  append(inspector, section);
+}
+
+function matches(task, applicant = '') {
+  const route = $('#route').value;
+  const query = $('#search').value.trim().toLowerCase();
+  return (route === 'all' || task.route === route) &&
+    (!query || [task.id, task.name, applicant].some(value => value.toLowerCase().includes(query)));
+}
+
+function node(task, instance) {
+  const id = instance?.id ?? task.id;
+  const result = state.results?.get(id);
+  const button = element('button', '', 'task' + (task.route === 'LLM' ? ' llm-task' : '') + (instance ? ' micro' : ''));
+  button.dataset.id = id;
+  button.setAttribute('aria-label', [id, task.name, result?.status].filter(Boolean).join(' · '));
+  button.setAttribute('aria-pressed', String(id === state.selected));
+  append(button, element('small', instance ? instance.applicant : task.id),
+    element('span', instance ? task.id : task.name));
+  if (!instance && task.route === 'LLM') append(button, element('i', '', 'model-dot'));
+  if (result) button.dataset.status = result.status;
+  button.onclick = () => {
+    scene.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+    state.selected = id;
+    button.setAttribute('aria-pressed', 'true');
+    renderInspector();
+  };
+  return button;
+}
+
+function renderMap() {
+  scene.replaceChildren();
+  scene.className = 'scene ' + state.mode;
+  if (state.mode === 'definitions') {
+    for (const [index, phase] of phases.entries()) {
+      const tasks = definitions.filter(task => task.phase === index && matches(task));
+      if (!tasks.length) continue;
+      const lane = element('section', '', 'lane');
+      append(lane, append(element('header'), element('small', '0' + (index + 1)), element('h3', phase[0]),
+        element('span', String(tasks.length), 'lane-count')));
+      for (const task of tasks) append(lane, node(task));
+      append(scene, lane);
+    }
+  } else {
+    for (const [index, phase] of phases.entries()) {
+      const filtered = plan.filter(instance => instance.phase === index && matches(byId.get(instance.task), instance.applicant));
+      if (!filtered.length) continue;
+      const section = element('section', '', 'instance-section');
+      append(section, append(element('header'), element('small', '0' + (index + 1)), element('h3', phase[0]),
+        element('span', filtered.length + ' instances', 'lane-count')));
+      const grid = element('div', '', 'instance-grid');
+      const visibleTasks = [...new Set(filtered.map(instance => instance.task))];
+      grid.style.setProperty('--columns', visibleTasks.length);
+      for (const id of visibleTasks) append(grid, element('div', id, 'column-id'));
+      for (const instance of filtered) append(grid, node(byId.get(instance.task), instance));
+      append(scene, append(section, grid));
+    }
+  }
+  $('#empty').hidden = !!scene.childElementCount;
+  fit();
+}
+
+function transform() {
+  scene.style.transform = 'translate(' + state.x + 'px,' + state.y + 'px) scale(' + state.scale + ')';
+  $('#zoom').textContent = Math.round(state.scale * 100) + '%';
+}
+
+function fit() {
+  if (!viewport.clientWidth || !scene.childElementCount) return;
+  const ratio = Math.min((viewport.clientWidth - 40) / scene.offsetWidth,
+    (viewport.clientHeight - 34) / scene.offsetHeight);
+  state.scale = Math.min(1, Math.max(.07, ratio));
+  state.x = Math.max(16, (viewport.clientWidth - scene.offsetWidth * state.scale) / 2);
+  state.y = Math.max(12, (viewport.clientHeight - scene.offsetHeight * state.scale) / 2);
+  transform();
+}
+
+function zoom(factor, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
+  const next = Math.max(.07, Math.min(3, state.scale * factor));
+  state.x = x - (x - state.x) * next / state.scale;
+  state.y = y - (y - state.y) * next / state.scale;
+  state.scale = next;
+  transform();
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  if (mode === 'definitions') state.selected = instances.get(state.selected)?.task ?? state.selected;
+  document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+  renderMap();
+  renderInspector();
+  $('#announce').textContent = mode === 'instances' ? 'Expanded to ' + plan.length + ' planned instances' : 'Showing task definitions';
+}
+
+let drag;
+viewport.addEventListener('pointerdown', event => {
+  if (event.button !== 0) return;
+  drag = { id: event.pointerId, x: event.clientX, y: event.clientY, originX: state.x, originY: state.y, moved: false };
+});
+viewport.addEventListener('pointermove', event => {
+  if (drag?.id !== event.pointerId) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+  drag.moved = true;
+  viewport.setPointerCapture(event.pointerId);
+  state.x = drag.originX + dx;
+  state.y = drag.originY + dy;
+  transform();
+});
+viewport.addEventListener('pointerup', () => { drag = null; });
+viewport.addEventListener('pointercancel', () => { drag = null; });
+viewport.addEventListener('wheel', event => {
+  event.preventDefault();
+  const bounds = viewport.getBoundingClientRect();
+  zoom(Math.exp(-event.deltaY * .002), event.clientX - bounds.left, event.clientY - bounds.top);
+}, { passive: false });
+viewport.addEventListener('keydown', event => {
+  if (event.target !== viewport) return;
+  const offsets = { ArrowLeft: [45, 0], ArrowRight: [-45, 0], ArrowUp: [0, 45], ArrowDown: [0, -45] };
+  if (!offsets[event.key]) return;
+  event.preventDefault();
+  state.x += offsets[event.key][0];
+  state.y += offsets[event.key][1];
+  transform();
+});
+
+function table(headers, rows) {
+  const result = element('table');
+  const heading = append(element('tr'), ...headers.map(value => element('th', value)));
+  return append(result, append(element('thead'), heading),
+    append(element('tbody'), ...rows.map(row => append(element('tr'), ...row.map(value => element('td', value))))));
+}
+
+function showModels() {
+  const target = $('#models');
+  const task = byId.get(state.model);
+  const comparison = imported.get(task.id) ?? exampleComparisons[task.id];
+  const fixture = !imported.has(task.id);
+  const switcher = element('select');
+  switcher.setAttribute('aria-label', 'Model task');
+  for (const item of definitions.filter(definition => definition.route === 'LLM')) {
+    const option = element('option', item.id + ' · ' + item.name);
+    option.value = item.id;
+    append(switcher, option);
+  }
+  switcher.value = task.id;
+  switcher.onchange = () => { state.model = switcher.value; showModels(); };
+  const rows = comparison.predictions.map(model => ({ ...model, ...score(comparison.expected, model.outputs) }))
+    .sort((a, b) => b.accuracy - a.accuracy);
+  const leaders = rows.filter(row => row.accuracy === rows[0].accuracy).map(row => row.name).join(', ');
+  const upload = element('input');
+  upload.type = 'file';
+  upload.accept = '.json,application/json';
+  const status = element('p', '', 'description');
+  status.setAttribute('role', 'status');
+  upload.onchange = async () => {
+    if (!upload.files.length) return;
+    try {
+      const data = JSON.parse(await upload.files[0].text());
+      if (data.task !== task.id || !Array.isArray(data.predictions) || !data.predictions.length) throw new Error('Choose benchmark JSON for ' + task.id + '.');
+      for (const prediction of data.predictions) {
+        if (typeof prediction.name !== 'string' || !prediction.name.trim()) throw new Error('Every model needs a name.');
+        score(data.expected, prediction.outputs);
+      }
+      imported.set(task.id, data);
+      showModels();
+    } catch (error) { status.textContent = error.message; }
+  };
+  const reset = element('button', 'Restore sample', 'button');
+  reset.onclick = () => { imported.delete(task.id); showModels(); };
+  target.replaceChildren(append(element('div', '', 'section-head'),
+    append(element('div'), element('h2', 'Model evaluation'), element('p', fixture ? 'Simulated predictions · illustrative scores' : 'Imported predictions · scored locally', 'description')), switcher),
+    element('p', task.description, 'description'),
+    table(['Model', 'Exact match', 'Correct / cases', 'Abstentions'], rows.map(row =>
+      [row.name, (row.accuracy * 100).toFixed(row.accuracy * 100 % 1 ? 1 : 0) + '%', row.correct + ' / ' + row.total, row.abstentions])),
+    element('p', 'Highest on this set · ' + leaders + '. Qualification requires a representative held-out set.', 'description'),
+    element('h3', 'Case evidence'),
+    table(['Case', 'Expected', ...rows.map(row => row.name)], comparison.expected.map((value, i) =>
+      [String(i + 1), value, ...rows.map(row => row.outputs[i] ?? 'Abstained')])),
+    append(element('div', '', 'section-head upload'), append(element('label'), element('span', 'Import benchmark JSON'), upload), ...(!fixture ? [reset] : [])), status);
+}
+
+function showResults() {
+  const target = $('#results');
+  if (!state.results) {
+    target.replaceChildren(element('h2', 'Run results'), element('p', 'Run the simulation to evaluate the 40 synthetic applicants.'));
+    return;
+  }
+  const all = [...state.results.values()];
+  const counts = { Active: 0, Held: 0, Review: 0 };
+  const outcomes = applicants.map(applicant => {
+    const terminal = state.results.get('T25 / ' + applicant.id);
+    const result = terminal.blocker ? state.results.get(terminal.blocker) : terminal;
+    const outcome = terminal.status === 'Complete' ? 'Active' : result.status;
+    counts[outcome]++;
+    return [applicant.id, outcome, result.task, result.value];
+  });
+  const summaries = ['Active', 'Held', 'Review'].map(status =>
+    append(element('div'), element('strong', counts[status]), element('span', status)));
+  const grid = table(['Applicant', 'Disposition', 'Decision task', 'Evidence result'], outcomes);
+  for (const [index, row] of [...grid.tBodies[0].rows].entries()) {
+    const [applicant, , task] = outcomes[index];
+    const link = element('button', applicant, 'text-button');
+    link.onclick = () => {
+      state.selected = task + ' / ' + applicant;
+      $('#route').value = 'all';
+      $('#search').value = applicant;
+      view('canvas');
+      setMode('instances');
+    };
+    row.cells[0].replaceChildren(link);
+  }
+  target.replaceChildren(element('h2', 'Run results'),
+    element('p', number.format(all.length) + ' evaluated · ' + all.filter(result => result.status === 'Blocked').length + ' blocked downstream · 0 external calls', 'description'),
+    append(element('div', '', 'metrics run-metrics'), ...summaries), grid);
+}
+
+$('#run').onclick = () => {
+  state.results = simulate();
+  renderMap();
+  renderInspector();
+  view('run');
+  $('#announce').textContent = 'Simulation complete';
+};
+$('#export').onclick = () => {
+  const blob = new Blob([JSON.stringify({ workflow: 'Indian life agent onboarding',
+    definitions: definitions.map(({ run, ...task }) => task), instances: plan, results: state.results && [...state.results.values()] }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = element('a');
+  link.href = url;
+  link.download = 'finlead-onboarding-plan.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$('#plus').onclick = () => zoom(1.3);
+$('#minus').onclick = () => zoom(1 / 1.3);
+$('#fit').onclick = fit;
+$('#empty').onclick = () => { $('#route').value = 'all'; $('#search').value = ''; renderMap(); };
+$('#route').onchange = renderMap;
+$('#search').oninput = renderMap;
+document.querySelectorAll('[data-tab]').forEach(button => { button.onclick = () => view(button.dataset.tab); });
+document.querySelectorAll('[data-mode]').forEach(button => { button.onclick = () => setMode(button.dataset.mode); });
+$('#definition-count').textContent = definitions.length;
+$('#instance-count').textContent = number.format(plan.length);
+$('#model-count').textContent = plan.filter(instance => instance.route === 'LLM').length;
+window.addEventListener('resize', fit);
+setMode('definitions');
+
+</script>
+</body>
+</html>
